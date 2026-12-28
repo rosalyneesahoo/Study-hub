@@ -1,0 +1,106 @@
+ARTIFICIAL INTELLIGENCE – BASIC NOTES
+
+1. INTRODUCTION TO ARTIFICIAL INTELLIGENCE
+
+Artificial Intelligence (AI) is a branch of computer science that focuses on developing machines and computer systems capable of performing tasks that normally require human intelligence.
+
+These tasks include learning, problem-solving, decision-making, understanding language, and recognizing images.
+
+Examples of AI include virtual assistants, recommendation systems, facial recognition, and self-driving vehicles.
+
+2. MACHINE LEARNING
+
+Machine Learning (ML) is a subset of Artificial Intelligence. It allows computers to learn patterns from data and make predictions or decisions without being explicitly programmed for every task.
+
+The three main types of Machine Learning are:
+
+- Supervised Learning: The model learns from labelled data.
+- Unsupervised Learning: The model identifies patterns in unlabelled data.
+- Reinforcement Learning: The model learns by interacting with an environment and receiving rewards or penalties.
+
+3. DEEP LEARNING
+
+Deep Learning is a subset of Machine Learning that uses artificial neural networks with multiple layers.
+
+It is commonly used in image recognition, speech recognition, natural language processing, and autonomous systems.
+
+4. NATURAL LANGUAGE PROCESSING
+
+Natural Language Processing (NLP) is a field of AI that enables computers to understand, interpret, and generate human language.
+
+Applications include chatbots, language translation, text summarization, sentiment analysis, and voice assistants.
+
+5. GENERATIVE ARTIFICIAL INTELLIGENCE
+
+Generative AI refers to AI systems that can create new content based on patterns learned from existing data.
+
+It can generate text, images, audio, video, and computer code.
+
+Examples include AI writing assistants, image-generation systems, and large language models.
+
+6. LARGE LANGUAGE MODELS
+
+Large Language Models (LLMs) are AI models trained on large amounts of text data to understand and generate human-like language.
+
+They can answer questions, summarize information, explain concepts, and assist with writing and programming.
+
+However, LLMs may sometimes produce incorrect information. Therefore, their answers should be verified when accuracy is important.
+
+7. RETRIEVAL-AUGMENTED GENERATION
+
+Retrieval-Augmented Generation (RAG) is a technique that combines information retrieval with language generation.
+
+Instead of relying only on information learned during training, a RAG system retrieves relevant information from an external knowledge source and provides it to a language model as context.
+
+A typical RAG pipeline includes:
+
+1. Document loading
+2. Text splitting
+3. Embedding generation
+4. Vector storage
+5. Similarity-based retrieval
+6. Context generation
+7. Answer generation
+
+8. EMBEDDINGS
+
+Embeddings are numerical representations of text. They convert words, sentences, or paragraphs into vectors that capture aspects of their meaning.
+
+Embeddings help a RAG system identify documents that are semantically similar to a user's question.
+
+9. VECTOR DATABASES
+
+A vector database stores numerical vector representations of information and supports similarity searches.
+
+FAISS (Facebook AI Similarity Search) is a library used to efficiently search through vectors.
+
+In a RAG system, FAISS helps retrieve text chunks that are relevant to a user's question.
+
+10. APPLICATIONS OF RAG
+
+RAG can be used in several real-world applications:
+
+- College question-answering systems
+- Company document assistants
+- Customer support chatbots
+- Research paper assistants
+- Technical documentation search
+- Personal study assistants
+
+11. ADVANTAGES OF RAG
+
+- Provides answers using external documents.
+- Makes private or specialized information accessible to an LLM.
+- Allows knowledge sources to be updated without retraining the LLM.
+- Can provide more relevant answers when retrieval is accurate.
+
+12. LIMITATIONS OF RAG
+
+- Incorrect retrieval can lead to incorrect answers.
+- Poor-quality documents affect answer quality.
+- Large document collections may require more processing.
+- The language model can still generate unsupported information.
+
+CONCLUSION
+
+Retrieval-Augmented Generation is a useful approach for building question-answering systems that use external knowledge sources. By combining document processing, embeddings, vector search, and language models, RAG can provide answers grounded in relevant information.

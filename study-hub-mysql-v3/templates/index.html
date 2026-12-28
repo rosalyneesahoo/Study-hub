@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Hub: study notes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Permanent+Marker&display=swap" rel="stylesheet" />
+  <style>
+    /* Layout: one centred reading column. Header (name, search, New note), then the subject filter, then notes
+       as a plain list separated by hairlines. The note form opens in a dialog so notes get the whole page. */
+    :root {
+      --bg: #F5F6F4;
+      --surface: #FFFFFF;
+      --ink: #1C2522;
+      --muted: #68726D;
+      --line: #E1E5E2;
+      --soft: #EDF0EE;
+      --accent: #1F6B55;
+      /* Subject palette. A subject stores one of these keys; see [data-color] below. */
+      --p-teal: #1F6B55;   --p-teal-soft: #E1F0EA;
+      --p-amber: #8F6410;  --p-amber-soft: #F6ECD6;
+      --p-blue: #2A5FA8;   --p-blue-soft: #E1ECF8;
+      --p-rose: #B03A64;   --p-rose-soft: #F8E3EB;
+      --p-violet: #6B47B8; --p-violet-soft: #ECE5F8;
+      --p-green: #4C7A1E;  --p-green-soft: #E9F2DB;
+      --p-orange: #B4551C; --p-orange-soft: #F8E6DA;
+      --p-slate: #55626B;  --p-slate-soft: #E6EAED;
+      --high: #B3382C;
+      --star: #B7861E;
+      --btn-bg: #1C2522;
+      --btn-fg: #FFFFFF;
+      --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #101412;
+        --surface: #171C19;
+        --ink: #E6EBE8;
+        --muted: #97A29C;
+        --line: #262E2A;
+        --soft: #1E2521;
+        --accent: #5FC3A0;
+        --p-teal: #5FC3A0;   --p-teal-soft: #17342B;
+        --p-amber: #E0B25A;  --p-amber-soft: #3A2F14;
+        --p-blue: #7FB1F0;   --p-blue-soft: #172A44;
+        --p-rose: #F08AAE;   --p-rose-soft: #43202D;
+        --p-violet: #B79BF0; --p-violet-soft: #2C2142;
+        --p-green: #A5D56B;  --p-green-soft: #26361A;
+        --p-orange: #F0A06B; --p-orange-soft: #43261A;
+        --p-slate: #A3B1BA;  --p-slate-soft: #232B30;
+        --high: #FF8A7A;
+        --star: #E0B25A;
+        --btn-bg: #E6EBE8;
+        --btn-fg: #101412;
+        color-scheme: dark;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    /* Any element with data-color="<key>" gets --c (strong) and --c-soft (tint). */
+    [data-color="teal"]   { --c: var(--p-teal);   --c-soft: var(--p-teal-soft); }
+    [data-color="amber"]  { --c: var(--p-amber);  --c-soft: var(--p-amber-soft); }
+    [data-color="blue"]   { --c: var(--p-blue);   --c-soft: var(--p-blue-soft); }
+    [data-color="rose"]   { --c: var(--p-rose);   --c-soft: var(--p-rose-soft); }
+    [data-color="violet"] { --c: var(--p-violet); --c-soft: var(--p-violet-soft); }
+    [data-color="green"]  { --c: var(--p-green);  --c-soft: var(--p-green-soft); }
+    [data-color="orange"] { --c: var(--p-orange); --c-soft: var(--p-orange-soft); }
+    [data-color="slate"]  { --c: var(--p-slate);  --c-soft: var(--p-slate-soft); }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .page {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+    }
+
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Header */
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px 20px;
+      padding-bottom: 22px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; min-width: 0; }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--surface);
+      display: grid;
+      place-items: center;
+      font-weight: 600;
+      font-size: 17px;
+    }
+
+    .brand h1 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+    .brand p { margin: 0; color: var(--muted); font-size: 0.86rem; }
+
+    .search { position: relative; flex: 1 1 240px; max-width: 340px; }
+    .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+
+    input[type="text"], input[type="file"], select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.92rem;
+    }
+
+    .search input { padding-left: 34px; }
+    input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.85; }
+
+    textarea { min-height: 130px; resize: vertical; font-family: var(--mono); font-size: 0.85rem; line-height: 1.6; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--muted); }
+    .btn-primary { background: var(--btn-bg); color: var(--btn-fg); border-color: var(--btn-bg); }
+    .btn-primary:hover { border-color: var(--btn-bg); opacity: 0.9; }
+    .btn-quiet { border-color: transparent; background: transparent; color: var(--muted); padding: 6px 8px; }
+    .btn-quiet:hover { color: var(--ink); border-color: transparent; background: var(--soft); }
+    .btn-danger:hover { color: var(--high); }
+
+    /* Filter row */
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+
+    .tab {
+      padding: 6px 13px;
+      border-radius: 999px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .tab:hover { color: var(--ink); background: var(--soft); }
+    .tab[aria-current="page"] { background: var(--btn-bg); color: var(--btn-fg); }
+    .tab .n { margin-left: 4px; opacity: 0.65; font-weight: 400; font-size: 0.82em; }
+    .tab-manage { display: inline-flex; align-items: center; gap: 5px; border: 1px dashed var(--line); }
+    .tab-manage:hover { border-color: var(--muted); }
+
+    .summary { color: var(--muted); font-size: 0.88rem; }
+    .summary a { color: var(--ink); }
+
+    /* Notes */
+    .note { padding: 22px 0; border-bottom: 1px solid var(--line); }
+
+    .note-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .note-title { margin: 0; font-size: 1.1rem; font-weight: 600; letter-spacing: -0.005em; line-height: 1.35; overflow-wrap: anywhere; }
+
+    .star {
+      flex: none;
+      border: 0;
+      background: transparent;
+      padding: 4px;
+      margin: -4px -4px 0 0;
+      border-radius: 6px;
+      color: var(--muted);
+      cursor: pointer;
+      display: grid;
+    }
+    .star:hover { background: var(--soft); color: var(--ink); }
+    .star.on { color: var(--star); }
+    .star.on svg { fill: currentColor; }
+
+    .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 6px; font-size: 0.85rem; color: var(--muted); }
+    .meta span { display: inline-flex; align-items: center; gap: 6px; }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.subj { background: var(--c); }
+    .dot.high { background: var(--high); }
+    .dot.low { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
+
+    .subject-label { color: var(--c); font-weight: 500; }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .tag { padding: 1px 9px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 0.78rem; }
+
+    .body {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .body .text {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 6;
+      line-clamp: 6;
+      overflow: hidden;
+    }
+    .body.open .text { display: block; -webkit-line-clamp: unset; line-clamp: unset; }
+
+    .more { margin-top: 4px; padding-left: 0; }
+
+    .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 12px; font-size: 0.82rem; color: var(--muted); }
+    .foot .spacer { margin-left: auto; margin-right: -8px; display: flex; gap: 2px; }
+    .foot form { display: inline; }
+
+    /* Empty states */
+    .empty { padding: 56px 12px; text-align: center; color: var(--muted); }
+    .empty h2 { margin: 0 0 6px; font-size: 1.05rem; color: var(--ink); font-weight: 600; }
+    .empty p { margin: 0 0 18px; }
+    #noMatch { display: none; }
+
+    /* New note dialog */
+    dialog {
+      width: min(600px, calc(100vw - 24px));
+      max-height: calc(100vh - 24px);
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+    }
+    dialog::backdrop { background: rgba(16, 20, 18, 0.5); }
+    dialog[open] { animation: rise 0.16s ease-out; }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    .dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 0; }
+    .dlg-head h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+    .note-form { padding: 16px 22px 22px; display: grid; gap: 14px; }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .field { display: grid; gap: 5px; min-width: 0; align-content: start; }
+    .field label { font-size: 0.85rem; font-weight: 500; }
+    .hint { color: var(--muted); font-size: 0.8rem; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+
+    @media (max-width: 560px) {
+      .row { grid-template-columns: 1fr; }
+      .search { max-width: none; flex-basis: 100%; order: 3; }
+      .page { padding-top: 20px; }
+    }
+
+    /* Flash messages and form errors */
+    .flash { margin: 0 0 14px; padding: 9px 12px; border-radius: 8px; font-size: 0.88rem; border: 1px solid var(--line); background: var(--soft); }
+    .flash.success { border-color: var(--accent); }
+    .flash.error { border-color: var(--high); color: var(--high); }
+    .flash-list { margin: 0; padding: 0; list-style: none; }
+    .page > .flash-list { padding-top: 0; margin-bottom: 14px; }
+    .form-errors { margin: 0; padding: 10px 12px 10px 28px; border-radius: 8px; border: 1px solid var(--high); color: var(--high); font-size: 0.88rem; }
+
+    /* Manage subjects dialog */
+    .subject-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+    .subject-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .subject-line { display: flex; align-items: center; gap: 10px; }
+    .subject-line .name { font-weight: 500; overflow-wrap: anywhere; }
+    .subject-line .count { color: var(--muted); font-size: 0.85rem; }
+    .subject-line .spacer { margin-left: auto; display: flex; gap: 2px; align-items: center; }
+    .subject-line form { display: inline; }
+    .subject-edit { display: grid; gap: 10px; padding-top: 10px; }
+    .subject-edit .inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .subject-edit input[type="text"] { flex: 1 1 180px; width: auto; }
+    .add-subject { display: grid; gap: 10px; padding-top: 16px; }
+    .add-subject h3 { margin: 0; font-size: 0.95rem; }
+    .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+
+    .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+    .swatches label { cursor: pointer; position: relative; }
+    .swatches input { position: absolute; opacity: 0; pointer-events: none; }
+    .swatches span {
+      display: block; width: 22px; height: 22px; border-radius: 50%;
+      background: var(--c); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px transparent;
+    }
+    .swatches input:checked + span { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+    .swatches input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    /* Graffiti celebration after a note is saved */
+    #paint {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+      transition: opacity 0.7s ease;
+    }
+    #paint.out { opacity: 0; }
+
+    #tag {
+      position: fixed;
+      left: 50%;
+      top: 44%;
+      z-index: 51;
+      transform: translate(-50%, -50%) rotate(-6deg);
+      pointer-events: none;
+      font-family: "Permanent Marker", "Segoe Print", "Bradley Hand", cursive;
+      font-size: clamp(52px, 13vw, 116px);
+      line-height: 1;
+      white-space: nowrap;
+      color: #FFFFFF;
+      -webkit-text-stroke: 2px #1C2522;
+      text-shadow: 5px 5px 0 var(--accent);
+      animation: slam 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+      transition: opacity 0.6s ease;
+    }
+    #tag.out { opacity: 0; }
+    @keyframes slam {
+      from { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(1.9); }
+      to { opacity: 1; transform: translate(-50%, -50%) rotate(-6deg) scale(1); }
+    }
+
+    /* Reduced motion: a plain confirmation instead of the spray paint */
+    #tag.calm {
+      top: auto;
+      bottom: 24px;
+      transform: translateX(-50%);
+      animation: none;
+      font-family: var(--sans);
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--btn-fg);
+      background: var(--btn-bg);
+      -webkit-text-stroke: 0;
+      text-shadow: none;
+      padding: 10px 18px;
+      border-radius: 999px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      dialog[open] { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  {% macro swatches(field, selected, uid) %}
+  <div class="swatches" role="radiogroup" aria-label="Colour">
+    {% for c in colors %}
+    <label data-color="{{ c }}" title="{{ c|capitalize }}"><input type="radio" name="{{ field }}" value="{{ c }}" aria-label="{{ c|capitalize }}" {% if selected == c %}checked{% endif %} /><span></span></label>
+    {% endfor %}
+  </div>
+  {% endmacro %}
+  <div class="page">
+    <header class="top">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">S</div>
+        <div>
+          <h1>Study Hub</h1>
+          <p>Your study notes, organised by subject</p>
+        </div>
+      </div>
+
+      <form class="search" method="GET" action="/" role="search">
+        <input type="hidden" name="subject" value="{{ selected_slug }}" />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="text" id="quickFilterInput" name="q" value="{{ search_query }}" placeholder="Search notes" aria-label="Search notes" />
+      </form>
+
+      <button type="button" class="btn btn-primary" id="openForm">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        New note
+      </button>
+    </header>
+
+    {% set flashes = get_flashed_messages(with_categories=true) %}
+    {% if flashes and not open_manage %}
+    <ul class="flash-list" role="status">
+      {% for category, message in flashes %}<li class="flash {{ category }}">{{ message }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+
+    <nav class="bar" aria-label="Filter notes by subject">
+      <div class="tabs">
+        <a class="tab" href="{{ url_for('index', subject='all', q=search_query or None) }}" {% if selected_slug == 'all' %}aria-current="page"{% endif %}>All<span class="n">{{ total_notes }}</span></a>
+        {% for s in subjects %}
+        <a class="tab" href="{{ url_for('index', subject=s.slug, q=search_query or None) }}" {% if selected_slug == s.slug %}aria-current="page"{% endif %}>{{ s.name }}<span class="n">{{ s.note_count }}</span></a>
+        {% endfor %}
+        <button type="button" class="tab tab-manage" id="openManage" title="Add, rename or remove subjects">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Subjects
+        </button>
+      </div>
+      <div class="summary" aria-live="polite">
+        <span id="count">{{ notes|length }}</span> {{ 'note' if notes|length == 1 else 'notes' }}{% if search_query %} matching "{{ search_query }}" &nbsp; <a href="{{ url_for('index', subject=selected_slug) }}">Clear search</a>{% endif %}
+      </div>
+    </nav>
+
+    <main id="notesContainer">
+      {% for note in notes %}
+      <article class="note" data-search="{{ (note.title ~ ' ' ~ note.subject_name ~ ' ' ~ note.topic ~ ' ' ~ note.content ~ ' ' ~ note.tags_display)|lower }}">
+        <div class="note-head">
+          <h2 class="note-title">{{ note.title }}</h2>
+          <form method="POST" action="/notes/{{ note.note_id }}/star">
+            <input type="hidden" name="return_subject" value="{{ selected_slug }}" />
+            <button type="submit" class="star {% if note.is_starred %}on{% endif %}" aria-label="{% if note.is_starred %}Remove star from this note{% else %}Star this note{% endif %}" title="{% if note.is_starred %}Remove star{% else %}Star{% endif %}">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8L12 3.5z"/></svg>
+            </button>
+          </form>
+        </div>
+
+        <div class="meta">
+          <span class="subject-label" data-color="{{ note.subject_color }}"><i class="dot subj"></i>{{ note.subject_name }}</span>
+          <span>{{ note.topic }}</span>
+          <span><i class="dot {% if note.priority == 'High' %}high{% elif note.priority == 'Low' %}low{% endif %}"></i>{{ note.priority }} priority</span>
+        </div>
+
+        {% if note.tags_display %}
+        <div class="tags">
+          {% for t in note.tags %}<span class="tag">{{ t }}</span>{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="body"><div class="text">{{ note.content }}</div></div>
+        <button type="button" class="btn btn-quiet more" hidden>Show more</button>
+
+        <div class="foot">
+          {% if note.file_name %}<span>Attached: <a href="{{ url_for('uploaded_file', filename=note.file_name) }}" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 500; text-decoration: underline;">{{ note.file_name }}</a></span>{% endif %}
+          <span>Saved {{ note.created_at.strftime('%d %b %Y, %H:%M') if note.created_at.strftime is defined else note.created_at }}</span>
+          <div class="spacer">
+            <form method="POST" action="/notes/{{ note.note_id }}/delete" onsubmit="return confirm('Delete this note? This cannot be undone.');">
+              <input type="hidden" name="return_subject" value="{{ selected_slug }}" />
+              <button type="submit" class="btn btn-quiet btn-danger">Delete</button>
+            </form>
+          </div>
+        </div>
+      </article>
+      {% else %}
+      <div class="empty">
+        {% if search_query or selected_slug != 'all' %}
+        <h2>No notes match</h2>
+        <p>{% if selected_subject and not search_query %}Nothing saved under {{ selected_subject.name }} yet.{% else %}Try a different word, or show all subjects.{% endif %}</p>
+        {% if selected_subject and not search_query %}<button type="button" class="btn btn-primary" data-open-form>New note</button>{% else %}<a class="btn" href="{{ url_for('index') }}">Show all notes</a>{% endif %}
+        {% elif not subjects %}
+        <h2>Start by adding a subject</h2>
+        <p>Subjects group your notes, for example DBMS, Operating Systems or Networks.</p>
+        <button type="button" class="btn btn-primary" data-open-manage>Add a subject</button>
+        {% else %}
+        <h2>No notes yet</h2>
+        <p>Save your first note. You can paste text or attach a file.</p>
+        <button type="button" class="btn btn-primary" data-open-form>New note</button>
+        {% endif %}
+      </div>
+      {% endfor %}
+
+      <div class="empty" id="noMatch">
+        <h2>No notes match</h2>
+        <p>Nothing on this page contains that text.</p>
+      </div>
+    </main>
+  </div>
+
+  <canvas id="paint" aria-hidden="true"></canvas>
+  <div id="tag" role="status" hidden></div>
+
+  <dialog id="noteDialog" aria-labelledby="dlgTitle">
+    <div class="dlg-head">
+      <h2 id="dlgTitle">New note</h2>
+      <button type="button" class="btn btn-quiet" id="closeForm" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <form class="note-form" method="POST" action="/notes/add" enctype="multipart/form-data">
+      {% set fd = form_data or {} %}
+      {% if form_errors %}
+      <ul class="form-errors" role="alert">{% for e in form_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+      {% endif %}
+      <div class="field">
+        <label for="title">Title</label>
+        <input type="text" id="title" name="title" required maxlength="255" value="{{ fd.get('title', '') }}" placeholder="B+ tree indexing" />
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="subject_id">Subject</label>
+          <select id="subject_id" name="subject_id" required>
+            {% set chosen = (fd.get('subject_id') | string) if fd else (selected_subject.subject_id | string if selected_subject else '') %}
+            {% if not selected_subject and not fd %}<option value="" disabled selected>Choose a subject</option>{% endif %}
+            {% for s in subjects %}
+            <option value="{{ s.subject_id }}" {% if chosen == s.subject_id|string %}selected{% endif %}>{{ s.name }}</option>
+            {% endfor %}
+          </select>
+          <span class="hint">Not listed? <a href="#" id="manageFromForm">Add a subject</a></span>
+        </div>
+        <div class="field">
+          <label for="priority">Priority</label>
+          <select id="priority" name="priority">
+            {% set chosen_p = fd.get('priority', 'Medium') %}
+            {% for p in ['Low', 'Medium', 'High'] %}<option value="{{ p }}" {% if chosen_p == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="topic">Topic</label>
+          <input type="text" id="topic" name="topic" required maxlength="100" value="{{ fd.get('topic', '') }}" placeholder="Indexing, React, SQL" />
+        </div>
+        <div class="field">
+          <label for="tags">Tags</label>
+          <input type="text" id="tags" name="tags" value="{{ fd.get('tags', '') }}" placeholder="3nf, btree, exam" />
+          <span class="hint">Separate tags with commas.</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="content">Note</label>
+        <textarea id="content" name="content" placeholder="Write your note or paste a code snippet">{{ fd.get('content', '') }}</textarea>
+      </div>
+
+      <div class="field">
+        <label for="note_file">Attach a file (optional — PDF, TXT, MD, SQL, Code, Docs, Images, ZIP)</label>
+        <input type="file" id="note_file" name="note_file" accept=".pdf,.txt,.md,.sql,.py,.js,.ts,.html,.css,.json,.csv,.java,.c,.cpp,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip" />
+        <span class="hint">PDF, TXT, Markdown, SQL, CSV, JSON, and code files automatically extract text into the note if left blank. Office docs, images, and ZIPs attach with a direct download/view link.</span>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn" id="cancelForm">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save note</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="manageDialog" aria-labelledby="manageTitle">
+    <div class="dlg-head">
+      <h2 id="manageTitle">Subjects</h2>
+      <button type="button" class="btn btn-quiet" id="closeManage" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="note-form">
+      {% if flashes and open_manage %}
+      <ul class="flash-list" role="status">
+        {% for category, message in flashes %}<li class="flash {{ category }}">{{ message }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if subjects %}
+      <ul class="subject-list">
+        {% for s in subjects %}
+        <li class="subject-row" data-color="{{ s.color }}">
+          <div class="subject-line">
+            <i class="dot subj"></i>
+            <span class="name">{{ s.name }}</span>
+            <span class="count">{{ s.note_count }} {{ 'note' if s.note_count == 1 else 'notes' }}</span>
+            <div class="spacer">
+              <button type="button" class="btn btn-quiet" data-edit-subject="{{ s.subject_id }}">Edit</button>
+              <form method="POST" action="{{ url_for('delete_subject', subject_id=s.subject_id) }}" data-confirm="Delete the subject &quot;{{ s.name }}&quot;?" onsubmit="return confirm(this.dataset.confirm);">
+                <input type="hidden" name="return_subject" value="{{ selected_slug }}" />
+                <button type="submit" class="btn btn-quiet btn-danger" {% if s.note_count %}disabled title="Move or delete its notes first"{% endif %}>Delete</button>
+              </form>
+            </div>
+          </div>
+          <form class="subject-edit" id="edit-{{ s.subject_id }}" method="POST" action="{{ url_for('edit_subject', subject_id=s.subject_id) }}" hidden>
+            <input type="hidden" name="return_subject" value="{{ selected_slug }}" />
+            <div class="inline">
+              <input type="text" name="name" value="{{ s.name }}" maxlength="60" required aria-label="Subject name" />
+              <button type="submit" class="btn btn-primary">Save</button>
+              <button type="button" class="btn" data-cancel-edit="{{ s.subject_id }}">Cancel</button>
+            </div>
+            {{ swatches('color', s.color, 'e' ~ s.subject_id) }}
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="hint">No subjects yet. Add your first one below.</p>
+      {% endif %}
+
+      <form class="add-subject" method="POST" action="{{ url_for('add_subject') }}">
+        <input type="hidden" name="return_subject" value="{{ selected_slug }}" />
+        <h3>Add a subject</h3>
+        <div class="field">
+          <label for="newSubjectName">Name</label>
+          <input type="text" id="newSubjectName" name="name" maxlength="60" required placeholder="Operating Systems" />
+        </div>
+        {{ swatches('color', 'blue', 'new') }}
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">Add subject</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+    const dialog = document.getElementById("noteDialog");
+    const manageDialog = document.getElementById("manageDialog");
+    const hasSubjects = {{ 'true' if subjects else 'false' }};
+    function openManage() { if (dialog.open) dialog.close(); manageDialog.showModal(); document.getElementById("newSubjectName").focus(); }
+    function openForm() {
+      // A note needs a subject, so send people to add one first.
+      if (!hasSubjects) { openManage(); return; }
+      dialog.showModal(); document.getElementById("title").focus();
+    }
+    function closeForm() { dialog.close(); }
+    document.getElementById("openForm").addEventListener("click", openForm);
+    document.querySelectorAll("[data-open-form]").forEach(function (b) { b.addEventListener("click", openForm); });
+
+    // Subjects dialog
+    document.getElementById("openManage").addEventListener("click", openManage);
+    document.querySelectorAll("[data-open-manage]").forEach(function (b) { b.addEventListener("click", openManage); });
+    document.getElementById("manageFromForm").addEventListener("click", function (e) { e.preventDefault(); openManage(); });
+    document.getElementById("closeManage").addEventListener("click", function () { manageDialog.close(); });
+    manageDialog.addEventListener("click", function (e) { if (e.target === manageDialog) manageDialog.close(); });
+    document.querySelectorAll("[data-edit-subject]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const f = document.getElementById("edit-" + b.dataset.editSubject);
+        f.hidden = !f.hidden;
+        if (!f.hidden) f.querySelector("input[type=text]").focus();
+      });
+    });
+    document.querySelectorAll("[data-cancel-edit]").forEach(function (b) {
+      b.addEventListener("click", function () { document.getElementById("edit-" + b.dataset.cancelEdit).hidden = true; });
+    });
+
+    // Reopen whatever the server wants shown (subject changes, or a note that failed validation).
+    {% if open_manage %}manageDialog.showModal();{% endif %}
+    {% if form_errors %}dialog.showModal();{% endif %}
+    document.getElementById("closeForm").addEventListener("click", closeForm);
+    document.getElementById("cancelForm").addEventListener("click", closeForm);
+    dialog.addEventListener("click", function (e) { if (e.target === dialog) closeForm(); });
+
+    // Show a "Show more" button only on notes that are cut off.
+    document.querySelectorAll(".note").forEach(function (note) {
+      const body = note.querySelector(".body");
+      const text = note.querySelector(".text");
+      const more = note.querySelector(".more");
+      if (text.scrollHeight > text.clientHeight + 2) {
+        more.hidden = false;
+        more.addEventListener("click", function () {
+          const open = body.classList.toggle("open");
+          more.textContent = open ? "Show less" : "Show more";
+        });
+      }
+    });
+
+    // Narrow the notes on the page while typing. Pressing Enter runs the full search on the server.
+    const quickInput = document.getElementById("quickFilterInput");
+    const noteCards = document.querySelectorAll(".note");
+    const countEl = document.getElementById("count");
+    const noMatch = document.getElementById("noMatch");
+    quickInput.addEventListener("input", function () {
+      const term = quickInput.value.trim().toLowerCase();
+      let shown = 0;
+      noteCards.forEach(function (card) {
+        const hit = (card.getAttribute("data-search") || "").includes(term);
+        card.style.display = hit ? "" : "none";
+        if (hit) shown++;
+      });
+      countEl.textContent = shown;
+      noMatch.style.display = (noteCards.length > 0 && shown === 0) ? "block" : "none";
+    });
+
+    // Graffiti celebration. The server adds ?saved=1 after a note is saved successfully.
+    (function () {
+      const params = new URLSearchParams(location.search);
+      if (params.get("saved") !== "1") return;
+      params.delete("saved");
+      try { history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : "")); } catch (e) {}
+
+      const tag = document.getElementById("tag");
+      const canvas = document.getElementById("paint");
+      tag.textContent = "Saved!";
+      tag.hidden = false;
+
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        tag.classList.add("calm");
+        canvas.remove();
+        setTimeout(function () { tag.hidden = true; }, 2400);
+        return;
+      }
+
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const W = window.innerWidth, H = window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.scale(dpr, dpr);
+
+      const css = getComputedStyle(document.documentElement);
+      const colors = ["--p-teal", "--p-amber", "--p-rose", "--p-blue", "--p-violet"].map(function (v) { return css.getPropertyValue(v).trim(); });
+      const rand = function (a, b) { return a + Math.random() * (b - a); };
+      const drips = [];
+
+      function splat(x, y, r, color) {
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath(); ctx.arc(x, y, r * 0.2, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 170; i++) {
+          const a = rand(0, Math.PI * 2);
+          const d = r * Math.pow(Math.random(), 1.5);
+          const s = 0.6 + rand(0, 1.9) * (1 - d / r);
+          ctx.globalAlpha = rand(0.35, 0.9);
+          ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, s, 0, Math.PI * 2); ctx.fill();
+        }
+        for (let i = 0; i < 7; i++) {
+          const a = rand(0, Math.PI * 2);
+          const d = r * rand(1.05, 1.6);
+          ctx.globalAlpha = rand(0.5, 0.9);
+          ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, rand(1.2, 3), 0, Math.PI * 2); ctx.fill();
+        }
+        const n = 1 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < n; i++) {
+          drips.push({ x: x + rand(-r * 0.18, r * 0.18), y: y + r * 0.1, len: rand(40, 130), done: 0, w: rand(2.5, 4.5), color: color, start: performance.now() });
+        }
+      }
+
+      function animateDrips(now) {
+        let active = false;
+        drips.forEach(function (d) {
+          const target = Math.min(d.len, (now - d.start) / 8);
+          if (target > d.done) {
+            ctx.globalAlpha = 0.85;
+            ctx.strokeStyle = d.color;
+            ctx.fillStyle = d.color;
+            ctx.lineWidth = d.w;
+            ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(d.x, d.y + d.done); ctx.lineTo(d.x, d.y + target); ctx.stroke();
+            ctx.beginPath(); ctx.arc(d.x, d.y + target, d.w * 0.9, 0, Math.PI * 2); ctx.fill();
+            d.done = target;
+          }
+          if (d.done < d.len) active = true;
+        });
+        if (active || performance.now() - drips.t0 < 1600) requestAnimationFrame(animateDrips);
+      }
+
+      // Splats land around the edges so the word stays readable in the middle.
+      let placed = 0;
+      for (let i = 0; i < 40 && placed < 9; i++) {
+        const x = rand(0.04, 0.96) * W, y = rand(0.06, 0.9) * H;
+        if (Math.abs(x - W / 2) < W * 0.24 && Math.abs(y - H * 0.44) < H * 0.14) continue;
+        const r = rand(46, 96) * Math.min(1, W / 700 + 0.4);
+        setTimeout(splat.bind(null, x, y, r, colors[placed % colors.length]), 90 * placed);
+        placed++;
+      }
+      drips.t0 = performance.now();
+      requestAnimationFrame(animateDrips);
+
+      setTimeout(function () { canvas.classList.add("out"); tag.classList.add("out"); }, 2600);
+      setTimeout(function () { canvas.remove(); tag.hidden = true; }, 3400);
+    })();
+  </script>
+</body>
+</html>
